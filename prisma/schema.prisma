@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  UNCLE
+  CHILD
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  AUDIO
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         Role
+  // For CHILD role only: which capsule they can access.
+  capsule      Capsule? @relation("CapsuleChild", fields: [capsuleId], references: [id])
+  capsuleId    String?  @unique
+  createdAt    DateTime @default(now())
+}
+
+model Capsule {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  childName    String
+  dob          DateTime
+  heroAsset    MediaAsset?   @relation("CapsuleHero", fields: [heroAssetId], references: [id])
+  heroAssetId  String?       @unique
+  child        User?         @relation("CapsuleChild")
+  memories     Memory[]
+  letters      Letter[]
+  assets       MediaAsset[]  @relation("CapsuleAssets")
+  people       Person[]
+  createdAt    DateTime      @default(now())
+}
+
+model Memory {
+  id          String         @id @default(cuid())
+  capsule     Capsule        @relation(fields: [capsuleId], references: [id], onDelete: Cascade)
+  capsuleId   String
+  occurredOn  DateTime
+  title       String
+  bodyMd      String
+  assets      MemoryAsset[]
+  createdAt   DateTime       @default(now())
+
+  @@index([capsuleId, occurredOn])
+}
+
+model MemoryAsset {
+  memory   Memory     @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+  memoryId String
+  asset    MediaAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  assetId  String
+  order    Int        @default(0)
+
+  @@id([memoryId, assetId])
+  @@index([memoryId, order])
+}
+
+model Letter {
+  id            String         @id @default(cuid())
+  capsule       Capsule        @relation(fields: [capsuleId], references: [id], onDelete: Cascade)
+  capsuleId     String
+  title         String
+  bodyMd        String
+  // Server-enforced lock: at least one of these must be set.
+  unlockAt      DateTime?
+  unlockAtAge   Int?
+  createdAt     DateTime       @default(now())
+  notices       UnlockNotice[]
+
+  @@index([capsuleId])
+}
+
+model MediaAsset {
+  id          String        @id @default(cuid())
+  capsule     Capsule       @relation("CapsuleAssets", fields: [capsuleId], references: [id], onDelete: Cascade)
+  capsuleId   String
+  kind        MediaKind
+  // storage key (S3 object key OR relative path under MEDIA_ROOT)
+  storageKey  String
+  thumbKey    String?
+  mime        String
+  bytes       Int
+  width       Int?
+  height      Int?
+  durationMs  Int?
+  takenAt     DateTime?
+  createdAt   DateTime      @default(now())
+
+  memories    MemoryAsset[]
+  people      AssetPerson[]
+  heroOf      Capsule?      @relation("CapsuleHero")
+
+  @@index([capsuleId, kind])
+}
+
+model Person {
+  id        String        @id @default(cuid())
+  capsule   Capsule       @relation(fields: [capsuleId], references: [id], onDelete: Cascade)
+  capsuleId String
+  name      String
+  assets    AssetPerson[]
+
+  @@unique([capsuleId, name])
+}
+
+model AssetPerson {
+  asset    MediaAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  assetId  String
+  person   Person     @relation(fields: [personId], references: [id], onDelete: Cascade)
+  personId String
+
+  @@id([assetId, personId])
+}
+
+model UnlockNotice {
+  id        String   @id @default(cuid())
+  letter    Letter   @relation(fields: [letterId], references: [id], onDelete: Cascade)
+  letterId  String   @unique
+  sentAt    DateTime @default(now())
+}

@@ -1,0 +1,24 @@
+import { z } from "zod";
+
+const schema = z.object({
+  APP_BASE_URL: z.string().url(),
+  AUTH_SECRET: z.string().min(16),
+  DATABASE_URL: z.string().min(1),
+  STORAGE_DRIVER: z.enum(["s3", "local"]),
+  MEDIA_ROOT: z.string().optional(),
+  S3_ENDPOINT: z.string().optional(),
+  S3_REGION: z.string().optional(),
+  S3_BUCKET: z.string().optional(),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
+  S3_PUBLIC_BASE_URL: z.string().optional(),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_FROM: z.string().optional(),
+  CRON_SECRET: z.string().min(16),
+});
+
+export const env = schema.parse(process.env);
+export type Env = z.infer<typeof schema>;
