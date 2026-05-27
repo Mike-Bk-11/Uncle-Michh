@@ -111,8 +111,9 @@ export const gdriveAdapter: StorageAdapter = {
     const folderId = await ensureCapsuleFolder(opts.capsuleId);
     // Pass Origin so Drive returns a session URL that allows cross-origin PUT
     // from the browser. Without this, the browser sees the response as a CORS
-    // failure even though the bytes reach Drive.
-    const origin = env.APP_BASE_URL.replace(/\/+$/, "");
+    // failure even though the bytes reach Drive. Prefer the live request
+    // origin (always correct on Vercel) and fall back to APP_BASE_URL.
+    const origin = (opts.origin ?? env.APP_BASE_URL).replace(/\/+$/, "");
     const res = await driveFetch(
       `${UPLOAD_API}?uploadType=resumable&fields=id`,
       {

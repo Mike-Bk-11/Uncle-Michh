@@ -17,6 +17,8 @@ export interface CreateUploadSessionOpts {
   filename: string;
   contentType: string;
   bytes: number;
+  /** Browser origin (scheme + host[:port]) that will issue the PUT. Used for CORS on resumable uploads. */
+  origin?: string;
 }
 
 /**

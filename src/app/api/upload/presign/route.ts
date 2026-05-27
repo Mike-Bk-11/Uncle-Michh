@@ -59,11 +59,20 @@ export async function POST(req: NextRequest) {
         { status: 500 },
       );
     }
+    // Derive the browser's origin from the request so Drive's resumable
+    // session URL allows the PUT cross-origin. Falls back to env in the
+    // adapter if absent.
+    const reqOrigin =
+      req.headers.get("origin") ??
+      (req.headers.get("host")
+        ? `${req.headers.get("x-forwarded-proto") ?? "https"}://${req.headers.get("host")}`
+        : undefined);
     const sess = await storage.createUploadSession({
       capsuleId: capsule.id,
       filename: `${id}-${safeName}`,
       contentType: body.mime,
       bytes: body.bytes,
+      origin: reqOrigin,
     });
     uploadUrl = sess.uploadUrl;
     sessionToken = sess.sessionToken;
@@ -74,6 +83,7 @@ export async function POST(req: NextRequest) {
         filename: `${id}-thumb.webp`,
         contentType: body.thumbMime ?? "image/webp",
         bytes: body.thumbBytes,
+        origin: reqOrigin,
       });
       thumbUploadUrl = tsess.uploadUrl;
       thumbSessionToken = tsess.sessionToken;
