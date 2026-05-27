@@ -1,4 +1,5 @@
 import { Readable } from "node:stream";
+import { env } from "@/lib/env";
 import type { StorageAdapter, UploadSession } from "../types";
 import { driveFetch } from "./client";
 import { ensureCapsuleFolder } from "./folders";
@@ -108,6 +109,10 @@ export const gdriveAdapter: StorageAdapter = {
 
   async createUploadSession(opts): Promise<UploadSession> {
     const folderId = await ensureCapsuleFolder(opts.capsuleId);
+    // Pass Origin so Drive returns a session URL that allows cross-origin PUT
+    // from the browser. Without this, the browser sees the response as a CORS
+    // failure even though the bytes reach Drive.
+    const origin = env.APP_BASE_URL.replace(/\/+$/, "");
     const res = await driveFetch(
       `${UPLOAD_API}?uploadType=resumable&fields=id`,
       {
@@ -116,6 +121,7 @@ export const gdriveAdapter: StorageAdapter = {
           "Content-Type": "application/json; charset=UTF-8",
           "X-Upload-Content-Type": opts.contentType,
           "X-Upload-Content-Length": String(opts.bytes),
+          Origin: origin,
         },
         body: JSON.stringify({
           name: opts.filename,

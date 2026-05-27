@@ -29,6 +29,11 @@ export async function GET(
   const contentType =
     variant === "thumb" && asset.thumbKey ? "image/webp" : asset.mime;
 
+  // Orphan / incomplete upload: storageKey was never written by /api/upload/finalize.
+  if (!key) {
+    return new Response("Not yet uploaded", { status: 404 });
+  }
+
   // Parse Range header for video scrubbing.
   const rangeHeader = req.headers.get("range");
   let range: { start: number; end?: number } | undefined;
