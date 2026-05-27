@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
-import { requireUncle } from "@/server/authz";
+import { env } from "@/lib/env";
+import { requireCapsuleContributor } from "@/server/authz";
 import { storage } from "@/server/storage";
 import {
   extensionForMime,
@@ -10,24 +11,31 @@ import {
 } from "@/server/media";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 /**
- * Multipart upload path (works for both adapters; required for local).
- * For large files on S3/R2 prefer /api/upload/presign + finalize.
+ * Multipart upload path (local + s3). For gdrive, the browser must use the
+ * presign + finalize flow (Vercel body-size limits make multipart inviable).
  */
 export async function POST(req: NextRequest) {
-  try {
-    await requireUncle();
-  } catch (e) {
-    if (e instanceof Response) return e;
-    throw e;
+  if (env.STORAGE_DRIVER === "gdrive") {
+    return NextResponse.json(
+      { error: "Multipart upload is disabled when STORAGE_DRIVER=gdrive. Use /api/upload/presign + /api/upload/finalize." },
+      { status: 400 },
+    );
   }
-
   const form = await req.formData();
   const file = form.get("file");
   const capsuleId = String(form.get("capsuleId") ?? "");
   if (!(file instanceof File) || !capsuleId) {
     return NextResponse.json({ error: "Missing file or capsuleId" }, { status: 400 });
+  }
+
+  try {
+    await requireCapsuleContributor(capsuleId);
+  } catch (e) {
+    if (e instanceof Response) return e;
+    throw e;
   }
 
   const capsule = await prisma.capsule.findUnique({ where: { id: capsuleId } });

@@ -14,6 +14,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Link href="/admin" className="text-stone-600 hover:text-stone-900">
                 Capsules
               </Link>
+              <Link href="/admin/users" className="text-stone-600 hover:text-stone-900">
+                Users
+              </Link>
               <form action="/api/auth/signout" method="post">
                 <button
                   type="submit"

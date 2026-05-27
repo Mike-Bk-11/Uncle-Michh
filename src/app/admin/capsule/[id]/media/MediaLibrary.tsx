@@ -6,6 +6,7 @@ import { Button } from "../../../_ui/Button";
 import { Card } from "../../../_ui/Card";
 import { ConfirmButton } from "../../../_ui/ConfirmButton";
 import { useToast } from "../../../_ui/Toast";
+import { uploadFile } from "../clientUpload";
 
 export type LibraryAsset = {
   id: string;
@@ -50,14 +51,7 @@ export default function MediaLibrary({ capsuleId, assets }: Props) {
     setUploading((n) => n + count);
 
     const tasks = fileArr.map(async (file) => {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("capsuleId", capsuleId);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      if (!res.ok) {
-        const msg = await res.text().catch(() => "");
-        throw new Error(`${file.name}: ${res.status} ${msg}`);
-      }
+      await uploadFile(file, capsuleId);
       return file.name;
     });
 

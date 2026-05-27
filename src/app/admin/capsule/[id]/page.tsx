@@ -8,6 +8,9 @@ import CapsuleProfileForm from "./CapsuleProfileForm";
 import { MemoryRow, MemoriesEmpty } from "./MemoryRow";
 import { LetterRow } from "./LetterRow";
 import { Card, CardHeader, CardTitle } from "../../_ui/Card";
+import { PeopleForm } from "./PeopleForm";
+import { ConfirmButton } from "../../_ui/ConfirmButton";
+import { removeCapsuleMember } from "../../actions";
 
 function dateInput(d: Date | string): string {
   const iso = typeof d === "string" ? d : d.toISOString();
@@ -40,9 +43,25 @@ export default async function CapsuleAdmin({
         },
       },
       letters: { orderBy: { createdAt: "desc" } },
+      members: {
+        orderBy: { createdAt: "asc" },
+        include: { user: { select: { id: true, email: true } } },
+      },
     },
   });
   if (!capsule) notFound();
+
+  const memberUserIds = new Set(capsule.members.map((m) => m.userId));
+  const eligibleUsers = await prisma.user.findMany({
+    where: { role: { in: ["PARENT", "CHILD"] }, id: { notIn: [...memberUserIds] } },
+    select: { id: true, email: true, role: true },
+    orderBy: { email: "asc" },
+  });
+  const eligible = eligibleUsers.map((u) => ({
+    id: u.id,
+    email: u.email,
+    role: u.role as "PARENT" | "CHILD",
+  }));
 
   const libraryRows = await prisma.mediaAsset.findMany({
     where: { capsuleId: capsule.id },
@@ -114,6 +133,51 @@ export default async function CapsuleAdmin({
           </div>
         </div>
       </Card>
+
+      <section className="mt-8">
+        <Card>
+          <CardHeader>
+            <CardTitle>People ({capsule.members.length})</CardTitle>
+          </CardHeader>
+          {capsule.members.length === 0 ? (
+            <p className="text-sm text-stone-500">
+              No parents or children added yet.
+            </p>
+          ) : (
+            <ul className="mb-4 grid gap-2">
+              {capsule.members.map((m) => (
+                <li
+                  key={m.id}
+                  className="flex items-center justify-between rounded border border-stone-200 px-3 py-2"
+                >
+                  <div className="min-w-0">
+                    <span className="font-medium text-stone-900">
+                      {m.user.email}
+                    </span>
+                    <span
+                      className={`ml-2 rounded px-1.5 text-xs font-semibold ${
+                        m.role === "PARENT"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-sky-100 text-sky-800"
+                      }`}
+                    >
+                      {m.role}
+                    </span>
+                  </div>
+                  <ConfirmButton
+                    action={removeCapsuleMember}
+                    hidden={{ id: m.id, capsuleId: capsule.id }}
+                    confirmMessage={`Remove ${m.user.email} from this capsule?`}
+                    successMessage="Removed"
+                    label="Remove"
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          <PeopleForm capsuleId={capsule.id} eligible={eligible} />
+        </Card>
+      </section>
 
       <section id="new-memory" className="mt-8">
         <Card>

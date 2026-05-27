@@ -7,6 +7,7 @@ import { storage } from "@/server/storage";
 import { renderTimelinePdf } from "@/server/pdf/timeline";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 // Allow up to 5 min on Vercel Pro / Fluid; ignored elsewhere.
 export const maxDuration = 300;
 

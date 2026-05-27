@@ -1,11 +1,31 @@
 import type { Readable } from "node:stream";
 
+export type StorageDriver = "s3" | "local" | "gdrive";
+
 /**
- * Abstract storage so the same code works on Vercel (R2/S3) and self-host (local FS).
- * Keys are app-controlled strings like "<capsuleId>/<uuid>.<ext>".
+ * Returned by createUploadSession — the browser PUTs to uploadUrl directly
+ * (no traffic through our server), then sends sessionToken back to
+ * /api/upload/finalize so we can capture the final storage key + size.
+ */
+export interface UploadSession {
+  uploadUrl: string;
+  sessionToken: string;
+}
+
+export interface CreateUploadSessionOpts {
+  capsuleId: string;
+  filename: string;
+  contentType: string;
+  bytes: number;
+}
+
+/**
+ * Abstract storage so the same code works on Vercel (R2/S3/Drive) and self-host
+ * (local FS). Keys are app-controlled strings like "<capsuleId>/<uuid>.<ext>"
+ * for s3/local, or Drive file ids for gdrive.
  */
 export interface StorageAdapter {
-  driver: "s3" | "local";
+  driver: StorageDriver;
 
   /** Write bytes at `key`. Returns the canonical key. */
   put(key: string, body: Buffer | Uint8Array, contentType: string): Promise<string>;
@@ -24,11 +44,28 @@ export interface StorageAdapter {
 
   /**
    * For S3: a presigned PUT URL the browser can upload directly to.
-   * For local: returns null — caller must fall back to /api/upload.
+   * For local / gdrive: returns null — caller must use createUploadSession or /api/upload.
    */
   presignPut(
     key: string,
     contentType: string,
     expiresSeconds?: number,
   ): Promise<string | null>;
+
+  /**
+   * Create a resumable / signed upload session. Used by adapters (gdrive)
+   * where the browser uploads directly to a session URL and the final key is
+   * only known after the upload completes.
+   */
+  createUploadSession?(opts: CreateUploadSessionOpts): Promise<UploadSession>;
+
+  /**
+   * Finalize a session created via createUploadSession. `extra` carries any
+   * adapter-specific completion info (e.g. Drive returns its fileId from the
+   * resumable PUT response and the client passes it back here).
+   */
+  finalizeUploadSession?(
+    sessionToken: string,
+    extra?: string,
+  ): Promise<{ storageKey: string; bytes: number }>;
 }

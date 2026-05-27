@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { loadAuthorizedCapsule } from "@/server/authz";
+import ImageLightbox from "./ImageLightbox";
 
 function formatAge(dob: Date, at: Date): string {
   let years = at.getUTCFullYear() - dob.getUTCFullYear();
@@ -30,7 +31,9 @@ export default async function CapsuleHome({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { capsule } = await loadAuthorizedCapsule(slug);
+  const { user, capsule, membership } = await loadAuthorizedCapsule(slug);
+  const canContribute =
+    user.role === "UNCLE" || membership?.role === "PARENT";
   const now = new Date();
   const ageText = formatAge(capsule.dob, now);
 
@@ -46,10 +49,9 @@ export default async function CapsuleHome({
         You&apos;re {ageText} today ({now.toISOString().slice(0, 10)}).
       </p>
       {capsule.heroAssetId && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={`/api/media/${capsule.heroAssetId}?variant=thumb`}
-          alt=""
+        <ImageLightbox
+          thumbSrc={`/api/media/${capsule.heroAssetId}?variant=thumb`}
+          fullSrc={`/api/media/${capsule.heroAssetId}`}
           className="mt-8 max-h-96 w-full rounded-xl object-contain"
         />
       )}
@@ -59,6 +61,16 @@ export default async function CapsuleHome({
         <CardLink href={`/c/${slug}/videos`} title="Videos" sub="Family recordings" />
         <CardLink href={`/c/${slug}/letters`} title="Open Later" sub="Locked messages" />
       </nav>
+      {canContribute && (
+        <div className="mt-6">
+          <Link
+            href={`/c/${slug}/contribute`}
+            className="inline-flex items-center rounded bg-amber-700 px-4 py-2 text-sm font-medium text-white hover:bg-amber-800"
+          >
+            + Add a memory
+          </Link>
+        </div>
+      )}
     </main>
   );
 }

@@ -4,6 +4,7 @@ import { canAccessCapsuleId } from "@/server/authz";
 import { storage } from "@/server/storage";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function GET(
   req: NextRequest,

@@ -9,6 +9,7 @@ datasource db {
 
 enum Role {
   UNCLE
+  PARENT
   CHILD
 }
 
@@ -19,29 +20,42 @@ enum MediaKind {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String           @id @default(cuid())
+  email        String           @unique
   passwordHash String
   role         Role
-  // For CHILD role only: which capsule they can access.
-  capsule      Capsule? @relation("CapsuleChild", fields: [capsuleId], references: [id])
-  capsuleId    String?  @unique
-  createdAt    DateTime @default(now())
+  memberships  CapsuleMember[]
+  createdAt    DateTime         @default(now())
+}
+
+model CapsuleMember {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  capsule   Capsule  @relation(fields: [capsuleId], references: [id], onDelete: Cascade)
+  capsuleId String
+  // Role of this user on this capsule (PARENT or CHILD).
+  role      Role
+  createdAt DateTime @default(now())
+
+  @@unique([userId, capsuleId])
+  @@index([capsuleId])
 }
 
 model Capsule {
-  id           String        @id @default(cuid())
-  slug         String        @unique
-  childName    String
-  dob          DateTime
-  heroAsset    MediaAsset?   @relation("CapsuleHero", fields: [heroAssetId], references: [id])
-  heroAssetId  String?       @unique
-  child        User?         @relation("CapsuleChild")
-  memories     Memory[]
-  letters      Letter[]
-  assets       MediaAsset[]  @relation("CapsuleAssets")
-  people       Person[]
-  createdAt    DateTime      @default(now())
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  childName     String
+  dob           DateTime
+  heroAsset     MediaAsset?   @relation("CapsuleHero", fields: [heroAssetId], references: [id])
+  heroAssetId   String?       @unique
+  driveFolderId String?
+  members       CapsuleMember[]
+  memories      Memory[]
+  letters       Letter[]
+  assets        MediaAsset[]  @relation("CapsuleAssets")
+  people        Person[]
+  createdAt     DateTime      @default(now())
 }
 
 model Memory {

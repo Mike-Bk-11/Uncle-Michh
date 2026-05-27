@@ -11,9 +11,15 @@ export default async function Admin() {
   const capsules = await prisma.capsule.findMany({
     orderBy: { createdAt: "desc" },
     include: {
-      child: true,
       heroAsset: true,
-      _count: { select: { memories: true, letters: true, assets: true } },
+      members: {
+        where: { role: "CHILD" },
+        include: { user: { select: { email: true } } },
+        take: 1,
+      },
+      _count: {
+        select: { memories: true, letters: true, assets: true, members: true },
+      },
     },
   });
 
@@ -61,7 +67,12 @@ export default async function Admin() {
                       {c._count.assets} files
                     </p>
                     <p className="mt-0.5 text-xs text-stone-500">
-                      {c.child ? `Login: ${c.child.email}` : "No child login yet"}
+                      {c.members[0]?.user.email
+                        ? `Child login: ${c.members[0].user.email}`
+                        : "No child login yet"}
+                      {c._count.members > 0 && (
+                        <> · {c._count.members} member{c._count.members === 1 ? "" : "s"}</>
+                      )}
                     </p>
                     <div className="mt-auto flex gap-2 pt-2">
                       <Link

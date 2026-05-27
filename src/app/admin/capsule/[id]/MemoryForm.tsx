@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { createMemory, updateMemory } from "../../actions";
 import { Button } from "../../_ui/Button";
 import { useToast } from "../../_ui/Toast";
+import { uploadFile } from "./clientUpload";
 
 export type UploadedAsset = {
   id: string;
@@ -60,27 +61,17 @@ export default function MemoryForm(props: Props) {
     setUploading((n) => n + count);
 
     const tasks = fileArr.map(async (file) => {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("capsuleId", props.capsuleId);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      if (!res.ok) {
-        const msg = await res.text().catch(() => "");
-        throw new Error(`Upload failed for ${file.name}: ${res.status} ${msg}`);
-      }
-      const json = (await res.json()) as { id: string };
-      const kind: UploadedAsset["kind"] = file.type.startsWith("image/")
-        ? "IMAGE"
-        : file.type.startsWith("video/")
-        ? "VIDEO"
-        : file.type.startsWith("audio/")
-        ? "AUDIO"
-        : "OTHER";
+      const result = await uploadFile(file, props.capsuleId);
       const previewUrl =
-        kind === "IMAGE"
-          ? `/api/media/${json.id}?variant=thumb`
+        result.kind === "IMAGE"
+          ? `/api/media/${result.id}?variant=thumb`
           : URL.createObjectURL(file);
-      return { id: json.id, name: file.name, previewUrl, kind } satisfies UploadedAsset;
+      return {
+        id: result.id,
+        name: result.name,
+        previewUrl,
+        kind: result.kind,
+      } satisfies UploadedAsset;
     });
 
     const results = await Promise.allSettled(tasks);

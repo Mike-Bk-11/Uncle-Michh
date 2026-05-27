@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { loadAuthorizedCapsule } from "@/server/authz";
 import ReactMarkdown from "react-markdown";
+import ImageLightbox from "../ImageLightbox";
 
 export default async function Timeline({
   params,
@@ -47,10 +48,10 @@ export default async function Timeline({
                 {m.assets.length > 0 && (
                   <div className="mt-3 grid grid-cols-3 gap-2">
                     {m.assets.map((a) => (
-                      <img
+                      <ImageLightbox
                         key={a.assetId}
-                        src={`/api/media/${a.assetId}?variant=thumb`}
-                        alt=""
+                        thumbSrc={`/api/media/${a.assetId}?variant=thumb`}
+                        fullSrc={`/api/media/${a.assetId}`}
                         className="aspect-square w-full rounded object-cover"
                       />
                     ))}
