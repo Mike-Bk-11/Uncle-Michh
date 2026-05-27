@@ -24,5 +24,21 @@ const schema = z.object({
   CRON_SECRET: z.string().min(16),
 });
 
-export const env = schema.parse(process.env);
+const parsed = schema.safeParse(process.env);
+if (!parsed.success) {
+  const issues = parsed.error.issues
+    .map((i) => `  - ${i.path.join(".")}: ${i.message}`)
+    .join("\n");
+  // Print BEFORE throwing so the message survives Next's error wrapping.
+  console.error(
+    `\n[env] Invalid or missing environment variables:\n${issues}\n`,
+  );
+  throw new Error(
+    `Invalid environment variables: ${parsed.error.issues
+      .map((i) => i.path.join("."))
+      .join(", ")}`,
+  );
+}
+
+export const env = parsed.data;
 export type Env = z.infer<typeof schema>;
