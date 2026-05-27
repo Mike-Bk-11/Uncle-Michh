@@ -16,7 +16,7 @@ const schema = z.object({
   thumbDriveFileId: z.string().optional(),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
-  takenAt: z.string().optional(), // ISO 8601
+  takenAt: z.string().nullable().optional(), // ISO 8601
   bytes: z.number().int().positive().optional(),
 });
 
