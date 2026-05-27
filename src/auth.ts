@@ -12,6 +12,20 @@ const credSchema = z.object({
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
+  events: {
+    async signIn({ user }) {
+      // Surfaces in Vercel function logs.
+      console.log(
+        `[auth] sign-in id=${user.id ?? "?"} email=${user.email ?? "?"} role=${(user as { role?: string }).role ?? "?"}`,
+      );
+    },
+    async signOut(message) {
+      const token = "token" in message ? message.token : null;
+      console.log(
+        `[auth] sign-out id=${token?.id ?? "?"} email=${(token as { email?: string } | null)?.email ?? "?"}`,
+      );
+    },
+  },
   providers: [
     Credentials({
       credentials: { email: {}, password: {} },
@@ -21,9 +35,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const user = await prisma.user.findUnique({
           where: { email: parsed.data.email.toLowerCase() },
         });
-        if (!user) return null;
+        if (!user) {
+          console.log(`[auth] failed sign-in (no such user) email=${parsed.data.email}`);
+          return null;
+        }
         const ok = await bcrypt.compare(parsed.data.password, user.passwordHash);
-        if (!ok) return null;
+        if (!ok) {
+          console.log(`[auth] failed sign-in (bad password) email=${user.email}`);
+          return null;
+        }
         return {
           id: user.id,
           email: user.email,
