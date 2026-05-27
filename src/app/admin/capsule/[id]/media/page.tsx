@@ -40,12 +40,20 @@ export default async function MediaLibraryPage({
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-      <Link
-        href={`/admin/capsule/${capsule.id}`}
-        className="text-sm text-stone-600 hover:text-stone-900"
-      >
-        ← {capsule.childName}
-      </Link>
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          href="/admin"
+          className="inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 shadow-sm hover:bg-stone-50"
+        >
+          <span aria-hidden>←</span> All capsules
+        </Link>
+        <Link
+          href={`/admin/capsule/${capsule.id}`}
+          className="inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 shadow-sm hover:bg-stone-50"
+        >
+          <span aria-hidden>←</span> {capsule.childName}
+        </Link>
+      </div>
       <h1 className="mt-2 text-2xl font-semibold text-stone-900">
         Media library
       </h1>

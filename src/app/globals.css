@@ -12,4 +12,6 @@ html, body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-a { color: var(--color-accent); }
+@layer base {
+  a { color: var(--color-accent); }
+}

@@ -83,8 +83,11 @@ export default async function CapsuleAdmin({
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-      <Link href="/admin" className="text-sm text-stone-600 hover:text-stone-900">
-        ← Capsules
+      <Link
+        href="/admin"
+        className="inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 shadow-sm hover:bg-stone-50"
+      >
+        <span aria-hidden>←</span> All capsules
       </Link>
 
       <Card className="mt-3">
